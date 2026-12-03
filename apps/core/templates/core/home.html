@@ -22,12 +22,13 @@
         <div class="figure-title">{{ figure.title }}</div>
         {% if figure.details %}
         <div class="figure-details muted">
-            {% for name, value in figure.details %}из них {{ name }}: {{ value }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+            {% for name, value in figure.details %}из них {{ name }}: {{ value|default_if_none:"—" }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
         </div>
         {% endif %}
+        {% if figure.warning %}<p class="figure-details muted">{{ figure.warning }}</p>{% endif %}
     </div>
     {% endfor %}
 </div>
-<p class="muted"><a href="{% url 'reports:list' %}">Все отчёты</a> · численность в Excel — отчёт «Численность».</p>
+<p class="muted"><a href="{% url 'reports:list' %}">Все отчёты</a> · численность в Excel — отчёт «Численность» (с методикой расчёта). Прочерк означает, что показатель недоступен.</p>
 {% endif %}
 {% endblock %}

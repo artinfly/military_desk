@@ -16,6 +16,9 @@ HEADER_FONT = Font(bold=True, color="FFFFFF")
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 HEADER_ALIGNMENT = Alignment(vertical="center", wrap_text=True)
 BODY_ALIGNMENT = Alignment(vertical="top", wrap_text=True)
+TOTAL_FILL = PatternFill("solid", fgColor="EEF1F4")
+TOTAL_FONT = Font(bold=True, color="263746")
+DETAIL_ALIGNMENT = Alignment(vertical="top", wrap_text=True, indent=1)
 
 
 def _fill_sheet(sheet, title, headers, rows):
@@ -32,6 +35,15 @@ def _fill_sheet(sheet, title, headers, rows):
                 widths[index] = max(widths[index], len(str(value)))
     for index, width in enumerate(widths, 1):
         sheet.column_dimensions[get_column_letter(index)].width = min(width + 2, 60)
+
+    headcount = title == "Численность" and headers == ["Показатель", "Количество"]
+    methodology = title == "Методика расчёта" and headers == ["Показатель / параметр", "Правило / значение"]
+    if headcount:
+        sheet.column_dimensions["A"].width = 45
+        sheet.column_dimensions["B"].width = 18
+    if methodology:
+        sheet.column_dimensions["A"].width = 43
+        sheet.column_dimensions["B"].width = 95
 
     def cells(row, *, header=False):
         # Openpyxl повторно использует ячейку после сериализации. Все поля стиля
@@ -55,9 +67,26 @@ def _fill_sheet(sheet, title, headers, rows):
                 target.data_type = "s"
             yield target
 
+    def count_cells(row):
+        # Самостоятельные ячейки: оформление показателей не переходит на другие строки.
+        detail = str(row[0]).startswith("   из них ")
+        for index, value in enumerate(row):
+            target = WriteOnlyCell(sheet, value=value)
+            if isinstance(value, str):
+                target.value = ILLEGAL_CHARACTERS_RE.sub("", value)
+                target.data_type = "s"
+            target.alignment = DETAIL_ALIGNMENT if detail and index == 0 else BODY_ALIGNMENT
+            if not detail:
+                target.font = TOTAL_FONT
+                target.fill = TOTAL_FILL
+            yield target
+
     sheet.append(cells(headers, header=True))
-    for row in rows:
-        sheet.append(cells(row))
+    for index, row in enumerate(rows, 2):
+        if methodology:
+            # Высота задаётся до записи строки (write-only workbook).
+            sheet.row_dimensions[index].height = 48
+        sheet.append(count_cells(row) if headcount else cells(row))
 
 
 def build_sheets(sheets):

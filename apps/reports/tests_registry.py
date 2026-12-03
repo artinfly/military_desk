@@ -182,6 +182,8 @@ class ReportDataTests(TestCase):
 )
 class ReportPagesTests(TestCase):
     def test_list_and_downloads(self):
+        for name, code in (("Спец. учёт", "DEMO-BOOK"), ("Команда", "DEMO-TEAM"), ("Общий учёт", "DEMO-GENERAL")):
+            ref.SpecialAccountType.objects.create(name=name, code=code)
         self.client.force_login(make_user("viewer", VIEWER))
         response = self.client.get(reverse("reports:list"))
         for report in REPORTS:

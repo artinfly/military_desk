@@ -10,6 +10,14 @@
             <p class="muted">{{ report.description }}</p>
         </div>
         <div class="report-actions">
+            {% if report.slug == "reconciliation" %}
+            {% for field in reconciliation_form.reference_filters %}
+            <div class="filter">
+                <label for="{{ field.id_for_label }}" class="filter-label">{{ field.label }}</label>
+                {{ field }}
+            </div>
+            {% endfor %}
+            {% endif %}
             {% if report.period %}
             <span class="muted">{{ report.period }}:</span>
             <label for="{{ report.slug }}-from">с <input type="date" name="date_from" id="{{ report.slug }}-from"></label>

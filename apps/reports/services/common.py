@@ -144,13 +144,18 @@ def day(value):
     return value.strftime("%d.%m.%Y") if value else ""
 
 
-def passport(person):
-    """Паспорт: «серия номер, дата выдачи» (паспорт гражданина РФ, иначе первый документ)."""
+def passport_document(person):
+    """Паспорт гражданина РФ, иначе первый документ (как в прежних отчётах)."""
     documents = list(person.documents.all())
-    found = next(
+    return next(
         (d for d in documents if "паспорт гражданина" in d.document_type.name.lower()),
         documents[0] if documents else None,
     )
+
+
+def passport(person):
+    """Паспорт: «серия номер, дата выдачи»."""
+    found = passport_document(person)
     if found is None:
         return ""
     number = f"{found.series} {found.number}".strip()
@@ -192,10 +197,10 @@ def military_document(military):
     return f"{text(military.document_type)} {dated}".strip()
 
 
-def living_address(person):
-    """Адрес проживания (иначе — последний по дате регистрации)."""
+def living_address_record(person):
+    """Запись адреса проживания (иначе — последняя по дате регистрации)."""
     addresses = list(person.addresses.all())
-    living = next(
+    return next(
         (
             a
             for a in addresses
@@ -203,7 +208,11 @@ def living_address(person):
         ),
         addresses[0] if addresses else None,
     )
-    return text(living)
+
+
+def living_address(person):
+    """Текст выбранного адреса проживания."""
+    return text(living_address_record(person))
 
 
 def workshop(person):

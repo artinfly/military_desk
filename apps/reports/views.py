@@ -1,19 +1,19 @@
 """Отчёты в Excel: страница «Отчёты», скачивание из реестра и «Отчёт по фильтру»."""
 
 from django.contrib import messages
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseBadRequest
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views import View
 
-from apps.military.account_codes import require_account_codes
 from apps.personnel.filters import PersonFilterForm
 from apps.personnel.services import search_people, sort_people
 
 from .excel import build_sheets, build_workbook, xlsx_response
-from .forms import PeriodForm
+from .forms import PeriodForm, ReconciliationForm
 from .registry import FILTER_REPORT_PERMISSIONS, available, get_report
+from .services.counts import ACCOUNT_LABELS, account_statuses
 from .services.filter_report import FILTER_REPORT_HEADERS, filter_report_rows
 
 
@@ -48,8 +48,41 @@ class ReportListView(View):
         return render(
             request,
             "reports/report_list.html",
-            {"page_title": "Отчёты", "reports": reports},
+            {
+                "page_title": "Отчёты",
+                "reports": reports,
+                "reconciliation_form": (
+                    ReconciliationForm(user=request.user)
+                    if any(report.slug == "reconciliation" for report in reports)
+                    else None
+                ),
+            },
         )
+
+
+def _form_error_message(form):
+    """Пояснение по конкретному полю вместо общей ошибки периода."""
+    errors = []
+    for name, field_errors in form.errors.items():
+        label = form.fields[name].label if name in form.fields else ""
+        errors.extend(f"{label}: {error}" if label else str(error) for error in field_errors)
+    return " ".join(errors)
+
+
+def _parameters_sheet(report, params, warnings):
+    now = timezone.now()
+    if timezone.is_aware(now):
+        now = timezone.localtime(now)
+    rows = [["Дата формирования", now.strftime("%d.%m.%Y %H:%M:%S")]]
+    if report.period:
+        rows.extend([
+            ["Отбор по полю", report.period],
+            ["С", params.get("date_from") or "Без ограничения"],
+            ["По", params.get("date_to") or "Без ограничения"],
+            ["Границы периода", "Включительно"],
+        ])
+    rows.extend(warnings)
+    return ("Параметры отчёта", ["Параметр", "Значение"], rows)
 
 
 class ReportDownloadView(View):
@@ -59,18 +92,29 @@ class ReportDownloadView(View):
         report = get_report(slug)
         if not report.is_allowed(request.user):
             raise PermissionDenied("Нет доступа к отчёту")
-        form = PeriodForm(request.GET)
+        form = (
+            ReconciliationForm(request.GET, user=request.user)
+            if slug == "reconciliation"
+            else PeriodForm(request.GET)
+        )
         if not form.is_valid():
-            messages.error(
-                request, " ".join(form.errors.get("__all__", ["Неверный период."]))
-            )
+            prefix = "Исправьте фильтры отчёта для сверки." if slug == "reconciliation" else "Исправьте параметры отчёта."
+            messages.error(request, f"{prefix} {_form_error_message(form)}")
             return redirect("reports:list")
+        warnings = []
         if slug in ("vus", "hired"):
-            try:
-                require_account_codes()
-            except ValidationError as error:
-                messages.error(request, error.messages[0])
+            statuses = account_statuses()
+            roles = ("reserved", "team", "general") if slug == "vus" else ("reserved", "team")
+            unavailable = [role for role in roles if not statuses[role].available]
+            if unavailable:
+                details = " ".join(f"{ACCOUNT_LABELS[role]}: {statuses[role].message}" for role in unavailable)
+                messages.error(request, f"Виды учёта не настроены корректно. {details}")
                 return redirect("reports:list")
-        content = build_sheets(report.build(form.cleaned_data))
+            warnings = [[f"Настройка: {ACCOUNT_LABELS[role]}", statuses[role].message]
+                        for role in roles if statuses[role].message]
+        sheets = report.build(form.cleaned_data)
+        if report.period or warnings:
+            sheets.append(_parameters_sheet(report, form.cleaned_data, warnings))
+        content = build_sheets(sheets)
         today = timezone.localdate().strftime("%d.%m.%Y")
         return xlsx_response(content, f"{report.title} {today}.xlsx")

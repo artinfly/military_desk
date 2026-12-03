@@ -79,6 +79,9 @@ def search_people(filters, queryset=None):
         people = people.filter(military__rank__is_officer=True)
     if filters.get("reserved"):
         people = people.filter(military__is_reserved=True)
+    if filters.get("conscripts"):
+        # То же значение справочника, что в отчёте «Призывники».
+        people = people.filter(military__duty__name="Призывник")
     if filters.get("svo"):
         people = people.filter(is_svo=True)
     if filters.get("no_military"):

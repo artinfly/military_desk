@@ -42,6 +42,7 @@ class PersonFilterForm(forms.Form):
     speciality = _choice(ref.MilitarySpeciality, "ВУС")
     officers = forms.BooleanField(label="Офицеры", required=False)
     reserved = forms.BooleanField(label="Забронированные", required=False)
+    conscripts = forms.BooleanField(label="Призывники", required=False)
     svo = forms.BooleanField(label="Участники СВО", required=False)
     no_military = forms.BooleanField(label="Без воинского учёта", required=False)
 
@@ -53,7 +54,7 @@ class PersonFilterForm(forms.Form):
         "attribute_value",
         "speciality",
     ]
-    FLAGS = ["officers", "reserved", "svo", "no_military"]
+    FLAGS = ["officers", "reserved", "conscripts", "svo", "no_military"]
 
     MILITARY_FIELDS = {
         "duty",
@@ -62,6 +63,7 @@ class PersonFilterForm(forms.Form):
         "speciality",
         "officers",
         "reserved",
+        "conscripts",
         "no_military",
     }
 

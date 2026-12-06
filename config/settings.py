@@ -41,7 +41,7 @@ def env_list(name, default=""):
     return [item.strip() for item in env(name, default).split(",") if item.strip()]
 
 
-# Общие параметры. Откладка по умолчанию выключена (fail closed).
+# Общие параметры. Отладка по умолчанию выключена (fail closed).
 SECRET_KEY = env("SECRET_KEY")
 DEBUG = env_bool("DEBUG", False)
 ALLOWED_HOSTS = env_list(
@@ -75,9 +75,6 @@ INSTALLED_APPS = [
     # Здесь же работает текущий кадровый обмен и перенос старой базы.
     "apps.legacy",
 ]
-if DEBUG:
-    # Только вымышленные данные; команда seed_demo недоступна в production.
-    INSTALLED_APPS.append("apps.demo")
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

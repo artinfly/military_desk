@@ -3,6 +3,7 @@
 {% block content %}
 <form class="panel form" method="post">
     {% csrf_token %}
+    <input type="hidden" name="revision" value="{{ revision }}">
     <p>{{ question }}</p>
     <p class="muted">Отменить удаление будет нельзя.</p>
     <div class="form-actions">

@@ -8,6 +8,14 @@ from django.db.models import F, Prefetch
 
 from apps.personnel.models import Address, Education, IdentityDocument, Relative
 
+from .common import (
+    iter_report_objects,
+    living_address,
+    passport_document,
+    passport_number,
+    text,
+)
+
 # Родственники, которые считаются детьми (по названию степени родства)
 CHILD_RELATIONS = ("Сын", "Дочь")
 
@@ -35,6 +43,8 @@ FILTER_REPORT_HEADERS = [
 def with_report_data(people):
     """Добавляет к выборке всё, что нужно отчёту, — без запроса на каждого человека."""
     return people.select_related(
+        "department",
+        "military__rank",
         "military__reserve_category",
         "military__reserve_composition",
         "military__speciality",
@@ -62,35 +72,13 @@ def with_report_data(people):
     )
 
 
-def _text(value):
-    return str(value) if value else ""
-
-
 def _passport_and_snils(person):
-    documents = list(person.documents.all())
-    passport = next(
-        (d for d in documents if "паспорт гражданина" in d.document_type.name.lower()),
-        documents[0] if documents else None,
-    )
-    parts = []
-    if passport:
-        parts.append(f"{passport.series} {passport.number}".strip())
+    # В этом отчёте исторически не выводится дата выдачи паспорта.
+    document = passport_document(person)
+    parts = [passport_number(document)] if document else []
     if person.snils:
         parts.append(f"СНИЛС {person.snils}")
     return ", ".join(parts)
-
-
-def _living_address(person):
-    addresses = list(person.addresses.all())
-    living = next(
-        (
-            a
-            for a in addresses
-            if a.address_type and a.address_type.name == "Проживания"
-        ),
-        addresses[0] if addresses else None,
-    )
-    return _text(living)
 
 
 def _children(person):
@@ -107,7 +95,7 @@ def _children(person):
 def filter_report_rows(people):
     """Строки «Отчёта по фильтру» для выборки карточек."""
     rows = []
-    for person in with_report_data(people):
+    for person in iter_report_objects(with_report_data(people)):
         military = getattr(person, "military", None)
         education = next(iter(person.education.all()), None)
         rows.append(
@@ -115,20 +103,20 @@ def filter_report_rows(people):
                 person.tab_number,
                 person.full_name,
                 person.birth_date,
-                _text(military and military.rank),
-                _text(military and military.reserve_category),
-                _text(military and military.reserve_composition),
-                _text(military and military.speciality),
-                _text(military and military.fitness_category),
+                text(military and military.rank),
+                text(military and military.reserve_category),
+                text(military and military.reserve_composition),
+                text(military and military.speciality),
+                text(military and military.fitness_category),
                 person.birth_place,
                 _passport_and_snils(person),
-                _text(education and education.institution),
-                _living_address(person),
+                text(education and education.institution),
+                living_address(person),
                 _children(person),
                 person.position,
-                _text(person.department),
-                _text(military and military.commissariat),
-                _text(military and military.note),
+                text(person.department),
+                text(military and military.commissariat),
+                text(military and military.note),
             ]
         )
     return rows

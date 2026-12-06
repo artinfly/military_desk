@@ -5,7 +5,7 @@
 
 {# --- Шапка карточки --- #}
 <section class="card-head panel">
-    <div>
+    <div class="card-info">
         <div class="card-name">{{ person.full_name }}</div>
         <div class="card-meta muted">
             Таб. № {{ person.tab_number }} · {{ person.department|default:"цех не указан" }}{% if person.position %} · {{ person.position }}{% endif %}
@@ -34,12 +34,12 @@
 </section>
 
 {# --- Вкладки: ?tab=<раздел> --- #}
-<nav class="tabs">
-    <a class="tab{% if tab == 'general' %} active{% endif %}" href="?tab=general">Общее</a>
+<nav class="tabs" aria-label="Разделы учётной карточки">
+    <a class="tab{% if tab == 'general' %} active{% endif %}" href="?tab=general"{% if tab == 'general' %} aria-current="page"{% endif %}>Общее</a>
     {% for group, sections in tab_groups %}
     <span class="tabs-group">{{ group }}</span>
     {% for s in sections %}
-    <a class="tab{% if tab == s.slug %} active{% endif %}" href="?tab={{ s.slug }}">{{ s.title }}</a>
+    <a class="tab{% if tab == s.slug %} active{% endif %}" href="?tab={{ s.slug }}"{% if tab == s.slug %} aria-current="page"{% endif %}>{{ s.title }}</a>
     {% endfor %}
     {% endfor %}
 </nav>

@@ -86,8 +86,16 @@ def without_external_part_timers(people):
     )
 
 
-def with_card_data(people, *, full=True):
-    """Всё для строк отчётов одной выборкой — без запроса на каждого человека."""
+REPORT_CHUNK_SIZE = 500
+
+
+def iter_report_objects(queryset):
+    """Не держим все объекты ORM и их связи в памяти одновременно."""
+    return queryset.iterator(chunk_size=REPORT_CHUNK_SIZE)
+
+
+def with_card_data(people, *, full=True, include_assignments=True):
+    """Предзагрузка связанных данных для списочных отчётов."""
     people = people.select_related(
         "department",
         "military__duty",
@@ -109,7 +117,7 @@ def with_card_data(people, *, full=True):
     )
     if not full:
         return people
-    return people.prefetch_related(
+    people = people.prefetch_related(
         Prefetch(
             "addresses",
             Address.objects.select_related(
@@ -126,11 +134,12 @@ def with_card_data(people, *, full=True):
                 F("graduation_date").desc(nulls_last=True), "-pk"
             ),
         ),
-        Prefetch(
-            "assignments",
-            Assignment.objects.order_by(*assignment_order()),
-        ),
     )
+    if include_assignments:
+        people = people.prefetch_related(
+            Prefetch("assignments", Assignment.objects.order_by(*assignment_order()))
+        )
+    return people
 
 
 # --- Текст ячеек ---
@@ -153,12 +162,17 @@ def passport_document(person):
     )
 
 
+def passport_number(document):
+    """Серия и номер без даты выдачи."""
+    return f"{document.series} {document.number}".strip() if document else ""
+
+
 def passport(person):
     """Паспорт: «серия номер, дата выдачи»."""
     found = passport_document(person)
     if found is None:
         return ""
-    number = f"{found.series} {found.number}".strip()
+    number = passport_number(found)
     return f"{number}, {day(found.issue_date)}" if found.issue_date else number
 
 
@@ -198,7 +212,7 @@ def military_document(military):
 
 
 def living_address_record(person):
-    """Запись адреса проживания (иначе — последняя по дате регистрации)."""
+    """Адрес проживания, иначе первый адрес в порядке выборки отчёта."""
     addresses = list(person.addresses.all())
     return next(
         (
@@ -213,6 +227,14 @@ def living_address_record(person):
 def living_address(person):
     """Текст выбранного адреса проживания."""
     return text(living_address_record(person))
+
+
+def relatives_summary(person):
+    """Состав семьи для отчётов с полным списком родственников."""
+    return "; ".join(
+        f"{relative}" + (f", {day(relative.birth_date)}" if relative.birth_date else "")
+        for relative in person.relatives.all()
+    )
 
 
 def workshop(person):

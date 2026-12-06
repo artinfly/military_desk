@@ -146,24 +146,24 @@ a { color: var(--accent-dark); }
     display: flex; align-items: center; justify-content: space-between;
     margin: 0 28px; padding: 22px 0 12px; border-bottom: 2px solid var(--accent-soft);
 }
-.page-title { margin: 0; font-size: 21px; font-weight: 600; letter-spacing: -.01em; }
+.page-title { margin: 0; min-width: 0; overflow-wrap: anywhere; font-size: 21px; font-weight: 600; letter-spacing: -.01em; }
 
-.content { padding: 20px 28px 28px; }
+.content { min-width: 0; padding: 20px 28px 28px; }
 
 /* --- Блоки и текст --- */
 
 .panel {
-    background: var(--surface); border: 1px solid var(--border);
+    min-width: 0; background: var(--surface); border: 1px solid var(--border);
     border-radius: 8px; padding: 20px 24px; box-shadow: 0 1px 4px rgba(0, 0, 0, .04);
 }
-.panel-title { margin: 0 0 8px; font-size: 16px; }
+.panel-title { margin: 0 0 8px; font-size: 16px; overflow-wrap: anywhere; }
 .muted { color: var(--muted); }
 
 /* --- Сообщения --- */
 
 .messages { padding: 16px 28px 0; }
 .message {
-    padding: 10px 14px; border-radius: var(--radius); margin-bottom: 8px;
+    padding: 10px 14px; border-radius: var(--radius); margin-bottom: 8px; overflow-wrap: anywhere;
     background: var(--ok-bg); border: 1px solid rgba(22, 163, 74, .25);
 }
 .message-error { background: #fdf0ef; border-color: #f3c9c4; color: var(--danger); }
@@ -175,14 +175,17 @@ a { color: var(--accent-dark); }
 .report { display: flex; flex-wrap: wrap; min-width: 0; justify-content: space-between; align-items: center; gap: 24px; }
 .report-text { flex: 1 1 250px; min-width: 0; overflow-wrap: anywhere; }
 .report-text p { margin: 0; }
-.report-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 100%; }
-.report-actions input { width: 140px; }
+.report-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; max-width: 100%; margin-left: auto; }
+.report-actions input[type="date"] { width: 140px; max-width: 100%; }
+.report-actions > label { display: flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; }
+.report-actions--filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 0 1 430px; align-items: end; }
+.report-actions--filters > .btn { grid-column: 1 / -1; justify-self: end; }
 
 .figures { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 16px; }
 .figure { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 8px; padding: 14px 16px; }
 .figure-value { font-size: 28px; font-weight: 600; line-height: 1.1; }
-.figure-title { margin-top: 4px; }
-.figure-details { margin-top: 6px; font-size: 13px; }
+.figure-title { margin-top: 4px; overflow-wrap: anywhere; }
+.figure-details { margin-top: 6px; font-size: 13px; overflow-wrap: anywhere; }
 .operations .panel p { margin: 0 0 12px; }
 
 /* --- Кнопки и поля --- */
@@ -190,7 +193,8 @@ a { color: var(--accent-dark); }
 .btn {
     display: inline-block; padding: 8px 16px; border: 1px solid var(--border);
     border-radius: var(--radius); background: var(--surface); color: var(--text);
-    font: inherit; cursor: pointer; text-decoration: none;
+    font: inherit; cursor: pointer; text-decoration: none; max-width: 100%;
+    text-align: center; overflow-wrap: anywhere;
 }
 .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn-primary:hover { background: var(--accent-dark); }
@@ -198,13 +202,13 @@ a { color: var(--accent-dark); }
 .btn-link:hover { text-decoration: underline; }
 .btn-block { display: block; width: 100%; }
 
-.field { display: block; margin-bottom: 14px; }
+.field { display: block; min-width: 0; margin-bottom: 14px; overflow-wrap: anywhere; }
 .field-label { display: block; margin-bottom: 4px; color: var(--muted); }
 .field input {
-    width: 100%; padding: 8px 10px; border: 1px solid var(--border);
+    width: 100%; max-width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--border);
     border-radius: var(--radius); font: inherit;
 }
-.field input:focus, .field select:focus, .filters input:focus, .filters select:focus {
+.field input:focus, .field select:focus, .field textarea:focus, .filters input:focus, .filters select:focus {
     outline: 2px solid rgba(224, 123, 42, .2); border-color: var(--accent);
 }
 
@@ -212,38 +216,41 @@ a { color: var(--accent-dark); }
 
 .input,
 .field input[type="text"], .field input[type="number"], .field input[type="search"],
-.field input[type="date"], .field select, .field textarea {
+.field input[type="date"], .field input[type="email"], .field select, .field textarea {
     padding: 7px 10px; border: 1px solid var(--border); border-radius: var(--radius);
-    font: inherit; background: var(--surface);
+    font: inherit; background: var(--surface); min-width: 0; max-width: 100%;
 }
-.field input[type="text"], .field input[type="number"], .field select, .field textarea { width: 100%; max-width: 520px; }
+.field input[type="text"], .field input[type="number"], .field select, .field textarea { width: 100%; max-width: min(520px, 100%); }
 .field-help { margin-top: 4px; font-size: 12px; color: var(--muted); }
-.field-error input, .field-error select { border-color: var(--danger); }
+.field-error input, .field-error select, .field-error textarea, .field-error .reference-trigger { border-color: var(--danger); }
 .field-error-text { margin-top: 4px; color: var(--danger); font-size: 13px; }
 .checkbox { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
 .field input[type="checkbox"] { width: 16px; height: 16px; flex-shrink: 0; margin: 0; padding: 0; }
 
 .form { max-width: 640px; }
-.form-actions { display: flex; gap: 8px; margin-top: 8px; }
+.form-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 
 /* --- Панель инструментов над списком --- */
 
-.toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
-.toolbar .input[type="search"] { width: 320px; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; min-width: 0; }
+.toolbar .input[type="search"] { width: 320px; max-width: 100%; min-width: 0; }
+.toolbar > p { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
 .toolbar-end { margin-left: auto; }
 
-.breadcrumbs { margin-bottom: 14px; color: var(--muted); }
+.breadcrumbs { margin-bottom: 14px; color: var(--muted); overflow-wrap: anywhere; }
 .breadcrumbs a { text-decoration: none; }
 
 /* --- Таблицы --- */
 
-.panel-flush { padding: 0; overflow: hidden; }
+.panel-flush { padding: 0; max-width: 100%; overflow-x: auto; }
 .table { width: 100%; border-collapse: collapse; }
 .table th {
     text-align: left; font-weight: 500; font-size: 12px; color: #f3f3f3;
     background: var(--header-bg); border-bottom: 2px solid var(--accent); padding: 9px 14px;
 }
 .table td { border-bottom: 1px solid #edf0f3; padding: 8px 14px; vertical-align: top; }
+.table th { overflow-wrap: normal; word-break: normal; hyphens: none; }
+.table td { overflow-wrap: anywhere; }
 .table tbody tr:hover td { background: var(--row-hover); }
 .table tr:last-child td { border-bottom: none; }
 .table a { text-decoration: none; }
@@ -257,27 +264,27 @@ a { color: var(--accent-dark); }
 }
 .badge-ok { background: var(--ok-bg); color: var(--ok); }
 
-.pagination { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px; }
 
 /* --- Фильтры списка карточек --- */
 
 .filters { padding: 14px 18px; margin-bottom: 14px; }
 .filters-row, .filters-flags { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.filters-search { width: 360px; }
+.filters-search { width: 360px; max-width: 100%; min-width: 0; }
 .filters-grid {
-    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 10px; margin: 12px 0;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start; gap: 10px; margin: 12px 0;
 }
-.filter { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.filter { display: flex; flex-direction: column; gap: 4px; min-width: 0; max-width: 100%; }
 .filters-row .filter { flex-direction: row; align-items: center; gap: 8px; color: var(--muted); }
 .filter-label { font-size: 12px; color: var(--muted); }
 .filters input, .filters select {
     padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--radius);
     font: inherit; background: var(--surface); min-width: 0; width: 100%;
 }
-.filters-row select { width: auto; }
+.filters-row select { width: auto; max-width: 100%; }
 .filters .checkbox input { width: auto; }
-.list-summary { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.list-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 8px; }
 .btn-small { padding: 3px 10px; font-size: 13px; }
 
 .table-compact td, .table-compact th { padding: 6px 10px; font-size: 13px; }
@@ -288,12 +295,15 @@ a { color: var(--accent-dark); }
 
 /* --- Учётная карточка --- */
 
-.card-head { display: flex; justify-content: space-between; gap: 24px; margin-bottom: 14px; }
+/* Длинные ФИО и должности переносятся внутри левой колонки, не сдвигая действия. */
+.card-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, min(430px, 48%)); align-items: start; gap: 24px; margin-bottom: 14px; }
+.card-info { min-width: 0; overflow-wrap: anywhere; }
 .card-name { font-size: 20px; font-weight: 600; }
 .card-meta { margin-top: 2px; }
-.card-badges { display: flex; gap: 6px; margin-top: 10px; }
-.card-actions { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: flex-end; gap: 8px; max-width: min(100%, 430px); }
-.card-changed { width: 100%; text-align: right; font-size: 12px; }
+.card-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.card-badges .badge { max-width: 100%; }
+.card-actions { display: flex; flex-wrap: wrap; align-content: start; align-items: flex-start; justify-content: flex-end; gap: 8px; min-width: 0; }
+.card-changed { width: 100%; min-width: 0; text-align: right; font-size: 12px; overflow-wrap: anywhere; }
 
 .tabs {
     display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
@@ -311,9 +321,10 @@ a { color: var(--accent-dark); }
 }
 
 .blocks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
-.props { display: grid; grid-template-columns: minmax(140px, 42%) 1fr; gap: 6px 12px; margin: 0; }
+.props { display: grid; grid-template-columns: minmax(0, 42%) minmax(0, 1fr); gap: 6px 12px; margin: 0; }
 .props dt { color: var(--muted); }
-.props dd { margin: 0; overflow-wrap: anywhere; }
+.props dt, .props dd { min-width: 0; overflow-wrap: anywhere; }
+.props dd { margin: 0; }
 
 .row-actions { display: flex; gap: 12px; }
 .link-danger { color: var(--danger); }
@@ -322,15 +333,12 @@ a { color: var(--accent-dark); }
 /* --- Формы по группам полей --- */
 
 .form-wide { max-width: 1100px; }
-.form-group { border: none; padding: 0; margin: 0 0 18px; }
+.form-group { min-width: 0; border: none; padding: 0; margin: 0 0 18px; }
 .form-group legend { font-weight: 600; margin-bottom: 10px; padding: 0; }
 .form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 16px; }
 .form-grid .field input[type="text"], .form-grid .field input[type="number"],
-.form-grid .field input[type="email"], .form-grid .field select { width: 100%; max-width: none; }
-.field input[type="email"], .field input[type="date"] {
-    padding: 7px 10px; border: 1px solid var(--border); border-radius: var(--radius); font: inherit;
-}
-.form-grid .field input[type="date"] { width: 100%; }
+.form-grid .field input[type="email"], .form-grid .field select,
+.form-grid .field input[type="date"], .form-grid .field textarea { width: 100%; max-width: 100%; }
 .checkbox-field { margin-top: 24px; }
 
 /* --- Каталог справочников --- */
@@ -356,26 +364,29 @@ a { color: var(--accent-dark); }
 .brand-centered .brand-name { color: var(--text); }
 
 /* Большие справочники: выбранное значение и отдельное окно поиска. */
-.reference-picker { display: flex; gap: 6px; align-items: center; min-width: 0; }
+.reference-picker { display: flex; gap: 6px; align-items: center; min-width: 0; max-width: 100%; }
 .reference-picker .reference-picker-value { flex: 1; min-width: 0; width: 100%; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; text-align: left; }
 .reference-picker .btn { flex-shrink: 0; }
-.reference-dialog { width: min(860px, 90vw); max-height: 85vh; padding: 24px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: 15px/1.5 var(--font); }
+.reference-dialog { width: min(860px, 90vw); max-width: calc(100vw - 24px); max-height: 85vh; overflow-y: auto; padding: 24px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: 15px/1.5 var(--font); }
 .reference-dialog::backdrop { background: rgba(0, 0, 0, .45); }
 .reference-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.reference-dialog-head h2 { margin: 0 0 16px; font-size: 20px; }
+.reference-dialog-head h2 { margin: 0 0 16px; font-size: 20px; min-width: 0; overflow-wrap: anywhere; }
+.reference-dialog-head > .btn { flex-shrink: 0; }
 .reference-search { margin: 8px 0; }
 .reference-search-row { display: flex; gap: 8px; margin-top: 5px; }
 .reference-search-row input { flex: 1; min-width: 0; }
+.reference-search-row > .btn { flex-shrink: 0; }
 .reference-results { max-height: 45vh; overflow: auto; }
 .reference-results th { position: sticky; top: 0; }
+/* Колонка действий не сжимает и не переносит подпись кнопки выбора. */
+.reference-results th:last-child, .reference-results td:last-child { width: 1%; white-space: nowrap; overflow-wrap: normal; }
+.reference-results td:last-child .btn { white-space: nowrap; overflow-wrap: normal; word-break: normal; min-width: max-content; }
 .reference-dialog-actions { display: flex; justify-content: space-between; margin-top: 16px; }
 .reference-dialog button:disabled { opacity: .5; cursor: default; }
 
-/* Широкие таблицы не обрезаются краем панели. */
-.panel-flush { overflow-x: auto; }
+/* Широкие таблицы прокручиваются внутри своей панели, а не всей страницы. */
+.table-scroll { max-width: 100%; overflow-x: auto; }
 .table-scroll .table { min-width: 1050px; }
-.filters-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.card-head, .form-actions { flex-wrap: wrap; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 @media (max-width: 1100px) {
     .blocks, .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -391,23 +402,22 @@ a { color: var(--accent-dark); }
     .blocks, .form-grid, .catalog, .filters-grid { grid-template-columns: minmax(0, 1fr); }
     .content { padding: 16px; }
     .topbar { padding: 14px 16px; }
-    .page-title { font-size: 22px; overflow-wrap: anywhere; }
-    .filters-row, .list-summary { flex-wrap: wrap; }
+    .page-title { font-size: 22px; }
+    .card-head { grid-template-columns: minmax(0, 1fr); gap: 14px; }
     .filters-search { min-width: 0; width: 100%; flex-basis: 100%; }
     .filters-search input { width: 100%; }
     .props { grid-template-columns: minmax(0, 1fr); }
     .props dd { margin-bottom: 8px; }
-    .report { flex-wrap: wrap; }
-    .report-actions { flex-wrap: wrap; min-width: 0; }
-    .report-actions input { max-width: 100%; }
+    .report { gap: 14px; }
+    .report-actions--filters { flex-basis: 100%; }
+    .checkbox-field { margin-top: 0; }
     .login-card { max-width: calc(100vw - 32px); }
 }
 
 /* Справочники списка карточек: выбор и видимые условия отбора. */
-.filters-grid { align-items: start; }
-.reference-trigger { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; border: 1px solid #aeb9c1; border-radius: 5px; background: white; padding: 7px 10px; font: inherit; color: #364753; cursor: pointer; }
+.reference-trigger { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex: 1 1 0; width: 100%; min-width: 0; max-width: 100%; border: 1px solid #aeb9c1; border-radius: 5px; background: white; padding: 7px 10px; font: inherit; color: #364753; cursor: pointer; }
 .reference-trigger:hover { border-color: var(--accent-dark); background: #fffaf4; }
-.filter-apply { display: flex; gap: 8px; margin-top: 12px; }
+.filter-apply { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
 .category-toolbar, .category-edit { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .category-edit select { flex: 1 1 16rem; width: min(100%, 24rem); max-width: 24rem; min-width: 0; }
@@ -416,7 +426,6 @@ a { color: var(--accent-dark); }
 
 .category-toolbar .filter { max-width: 100%; flex-wrap: wrap; }
 .category-toolbar select { min-width: 0; max-width: 100%; }
-.table-scroll { overflow-x: auto; }
 .table-scroll .category-table { min-width: 38rem; }
 
 .help-layout { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 1.25rem; align-items: start; max-width: 90rem; }
@@ -439,7 +448,49 @@ a { color: var(--accent-dark); }
     .help-layout { grid-template-columns: minmax(0, 1fr); }
     .help-toc { position: static; }
 }
+@media (max-width: 480px) {
+    .panel { padding: 16px; }
+    .panel-flush { padding: 0; }
+    .report-actions--filters { grid-template-columns: minmax(0, 1fr); }
+    .reference-dialog { padding: 14px; }
+    .messages { padding: 12px 16px 0; }
+}
 .reference-picker-clear[hidden] { display: none; }
 
 .btn:disabled { opacity: .6; cursor: not-allowed; }
 .btn-primary:disabled { background: var(--accent); }
+
+/* Список карточек: все колонки в пределах панели на рабочих мониторах.
+ * Шапка переносится только между словами, короткие подписи не дробятся. */
+.table-scroll > .table-compact { min-width: 0; width: 100%; }
+.table-scroll > .table-compact th {
+    overflow-wrap: normal; word-break: normal; hyphens: none;
+    vertical-align: middle; text-wrap: balance;
+}
+.table-scroll > .table-compact td .badge { white-space: nowrap; }
+@media (max-width: 1400px) {
+    .table-scroll > .table-compact th,
+    .table-scroll > .table-compact td { padding-left: 6px; padding-right: 6px; }
+}
+@media (max-width: 1100px) {
+    .table-scroll > .table-compact th,
+    .table-scroll > .table-compact td { font-size: 12px; padding-left: 4px; padding-right: 4px; }
+    .table-scroll > .table-compact .badge { padding-left: 5px; padding-right: 5px; }
+}
+
+/* Звание и военная обязанность: перенос только между словами.
+ * Автоматическая ширина колонок учитывает самое длинное слово. */
+.personnel-table td.personnel-rank,
+.personnel-table td.personnel-duty {
+    white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none;
+}
+
+/* Более компактные отступы на небольших рабочих мониторах. */
+@media (max-width: 1200px) {
+    .table-scroll > .personnel-table th,
+    .table-scroll > .personnel-table td { font-size: 12px; padding-left: 4px; padding-right: 4px; }
+}
+@media (max-width: 1000px) {
+    .table-scroll > .personnel-table th,
+    .table-scroll > .personnel-table td { padding-left: 2px; padding-right: 2px; }
+}

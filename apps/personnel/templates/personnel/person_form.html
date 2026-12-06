@@ -8,9 +8,17 @@
 
 <form class="panel form-wide" method="post">
     {% csrf_token %}
+    {% if revision %}<input type="hidden" name="revision" value="{{ revision }}">{% endif %}
+    {% if conflict_message %}
+    <div class="message message-error" role="alert">{{ conflict_message }} Введённые значения оставлены в форме для сверки.</div>
+    {% endif %}
     {% include "includes/form_fieldsets.html" %}
     <div class="form-actions">
+        {% if conflict_message %}
+        <a class="btn btn-primary" href="{{ request.path }}">Открыть актуальную форму</a>
+        {% else %}
         <button class="btn btn-primary" type="submit">Сохранить</button>
+        {% endif %}
         <a class="btn" href="{{ cancel_url }}">Отмена</a>
     </div>
 </form>

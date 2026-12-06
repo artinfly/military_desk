@@ -33,7 +33,7 @@
 
 <div class="panel panel-flush table-scroll">
     {% if object_list %}
-    <table class="table table-compact">
+    <table class="table table-compact personnel-table">
         <thead>
         <tr>
             {% for column in columns %}
@@ -54,11 +54,11 @@
             <td>
                 <a href="{% url 'personnel:detail' person.pk %}">{{ person.full_name }}</a>
             </td>
-            {% if can_view_military %}<td>{{ person.military.rank|default:"—" }}</td>{% endif %}
+            {% if can_view_military %}<td class="personnel-rank">{{ person.military.rank|default:"—" }}</td>{% endif %}
             <td>{{ person.gender }}</td>
             <td>{{ person.birth_date|date:"d.m.Y" }}</td>
             <td>{{ person.dismissal_date|date:"d.m.Y"|default:"—" }}</td>
-            {% if can_view_military %}<td>{{ person.military.duty|default:"—" }}</td>{% endif %}
+            {% if can_view_military %}<td class="personnel-duty">{{ person.military.duty|default:"—" }}</td>{% endif %}
             <td>{{ person.department|default:"—" }}</td>
             {% if can_view_military %}<td>{{ person.military.reservation_document|default:"—" }}</td>
             <td>

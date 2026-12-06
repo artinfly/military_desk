@@ -32,6 +32,14 @@ class Command(BaseCommand):
                 "pg_dump не найден. Добавьте PostgreSQL/bin в PATH или используйте --format json с файлом .json.gz."
             )
         output = Path(options["output"]).resolve()
+        static_dirs = list(settings.STATICFILES_DIRS)
+        if settings.STATIC_ROOT:
+            static_dirs.append(settings.STATIC_ROOT)
+        for directory in static_dirs:
+            if isinstance(directory, (tuple, list)):
+                directory = directory[1]
+            if output.is_relative_to(Path(directory).resolve()):
+                raise CommandError("Нельзя сохранять резервную копию в каталоге раздачи статических файлов.")
         database = settings.DATABASES["default"]
         environment = os.environ.copy()
         for key, name in (
@@ -44,7 +52,9 @@ class Command(BaseCommand):
             environment[key] = str(database.get(name, ""))
         try:
             # xb исключает случайную перезапись копии, даже при одновременных запусках.
-            file = output.open("xb")
+            # На POSIX права 0600 устанавливаются сразу, до записи данных.
+            # На Windows дополнительно требуются закрытые ACL каталога.
+            file = open(output, "xb", opener=lambda path, flags: os.open(path, flags, 0o600))
         except OSError as error:
             raise CommandError(
                 "Не удалось создать новый файл копии. Проверьте папку и имя файла."

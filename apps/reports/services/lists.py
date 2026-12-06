@@ -2,7 +2,7 @@
 
 Каждый отчёт — функция params -> [(название листа, шапка, строки)]; params —
 проверенные параметры формы (период). Строки собираются из выборки с
-with_card_data, поэтому запросов к базе — несколько на весь отчёт.
+with_card_data, связи загружаются пакетами, без запроса на каждую карточку.
 """
 
 from django.db.models import Count, Exists, F, OuterRef, Prefetch, Q
@@ -23,12 +23,15 @@ from .common import (
     current_registration,
     day,
     higher_education,
+    iter_report_objects,
     living_address,
     living_address_record,
     military_document,
     passport,
     passport_and_snils,
     passport_document,
+    passport_number,
+    relatives_summary,
     text,
     with_card_data,
     without_external_part_timers,
@@ -96,10 +99,10 @@ def card_row(person):
 
 
 def _rows(people):
-    return [
-        card_row(p)
-        for p in with_card_data(people.order_by("last_name", "first_name", "patronymic", "pk"), full=False)
-    ]
+    people = with_card_data(
+        people.order_by("last_name", "first_name", "patronymic", "pk"), full=False
+    )
+    return [card_row(person) for person in iter_report_objects(people)]
 
 
 def reservation_people():
@@ -120,7 +123,7 @@ def reservation_form(params):
         reservation_people().order_by("last_name", "first_name", "patronymic", "pk"), full=False
     )
     main, appendix_one, appendix_two = [], [], []
-    for person in people:
+    for person in iter_report_objects(people):
         record = person.military
         row = card_row(person)
         if record.document_type and record.document_type.in_reservation_appendix:
@@ -186,13 +189,13 @@ def reserved_dismissed(params):
     """Уволенные забронированные (раздел «Увольнения забронированных»)."""
     items = _period(ReservationDismissal.objects.all(), "dismissal_date", params)
     items = items.order_by("-dismissal_date", "person__last_name", "person__first_name", "person__patronymic", "pk")
-    people = with_card_data(
-        Person.objects.filter(pk__in=items.values("person_id")), full=False
+    # Предзагрузка карточек для текущего пакета записей, а не словарь всей базы.
+    items = items.prefetch_related(
+        Prefetch("person", with_card_data(Person.objects.all(), full=False))
     )
-    people = {p.pk: p for p in people}
     rows = []
-    for item in items:
-        person = people[item.person_id]
+    for item in iter_report_objects(items):
+        person = item.person
         military = getattr(person, "military", None)
         rows.append(
             [
@@ -247,15 +250,12 @@ def conscripts(params):
         )
     ).prefetch_related(Prefetch("relatives", Relative.objects.select_related("relation")))
     rows = []
-    for person in people:
+    for person in iter_report_objects(people):
         education = higher_education(person)
         assignment = next(iter(person.assignments.all()), None)
         address = living_address_record(person)
         document = passport_document(person)
-        relatives = "; ".join(
-            f"{r}" + (f", {day(r.birth_date)}" if r.birth_date else "")
-            for r in person.relatives.all()
-        )
+        relatives = relatives_summary(person)
         rows.append(
             [
                 person.full_name,
@@ -363,7 +363,7 @@ def reconciliation(params):
             | Exists(matching_registration)
         )
     people = (
-        with_card_data(people)
+        with_card_data(people, include_assignments=False)
         .select_related("military__reserve_category", "military__fitness_category")
         .prefetch_related(
             Prefetch("relatives", Relative.objects.select_related("relation"))
@@ -371,7 +371,7 @@ def reconciliation(params):
         .order_by("last_name", "first_name", "patronymic", "pk")
     )
     rows = []
-    for person in people:
+    for person in iter_report_objects(people):
         military = person.military
         if selected_commissariat is not None:
             registration = current_registration(person)
@@ -382,15 +382,7 @@ def reconciliation(params):
             )
             if commissariat_id != selected_commissariat.pk:
                 continue
-        documents = list(person.documents.all())
-        document = next(
-            (
-                d
-                for d in documents
-                if "паспорт гражданина" in d.document_type.name.lower()
-            ),
-            documents[0] if documents else None,
-        )
+        document = passport_document(person)
         account_type = text(military.special_account_type)
         if military.is_reserved and military.reservation_document:
             account_type += f" ({military.reservation_document})"
@@ -398,10 +390,7 @@ def reconciliation(params):
             " — ".join(v for v in (e.education_type, e.institution, e.speciality) if v)
             for e in person.education.all()
         )
-        relatives = "; ".join(
-            f"{r}" + (f", {day(r.birth_date)}" if r.birth_date else "")
-            for r in person.relatives.all()
-        )
+        relatives = relatives_summary(person)
         rows.append(
             [
                 person.full_name,
@@ -413,7 +402,7 @@ def reconciliation(params):
                 account_type,
                 ", ".join(v for v in (day(person.birth_date), person.birth_place) if v),
                 education,
-                f"{document.series} {document.number}".strip() if document else "",
+                passport_number(document),
                 document.issued_by if document else "",
                 person.snils,
                 person.inn,
@@ -447,7 +436,7 @@ def unaccounted(params):
             ["Таб. номер", "ФИО", "Дата рождения", "Место работы"],
             [
                 [p.tab_number, p.full_name, p.birth_date, text(p.department)]
-                for p in people
+                for p in iter_report_objects(people)
             ],
         )
     ]

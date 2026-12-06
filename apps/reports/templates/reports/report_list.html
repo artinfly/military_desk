@@ -9,7 +9,7 @@
             <h2 class="panel-title">{{ report.title }}</h2>
             <p class="muted">{{ report.description }}</p>
         </div>
-        <div class="report-actions">
+        <div class="report-actions{% if report.slug == 'reconciliation' %} report-actions--filters{% endif %}">
             {% if report.slug == "reconciliation" %}
             {% for field in reconciliation_form.reference_filters %}
             <div class="filter">
@@ -20,8 +20,8 @@
             {% endif %}
             {% if report.period %}
             <span class="muted">{{ report.period }}:</span>
-            <label for="{{ report.slug }}-from">с <input type="date" name="date_from" id="{{ report.slug }}-from"></label>
-            <label for="{{ report.slug }}-to">по <input type="date" name="date_to" id="{{ report.slug }}-to"></label>
+            <label for="{{ report.slug }}-from">с <input class="input" type="date" name="date_from" id="{{ report.slug }}-from"></label>
+            <label for="{{ report.slug }}-to">по <input class="input" type="date" name="date_to" id="{{ report.slug }}-to"></label>
             {% endif %}
             <button class="btn btn-primary" type="submit">Скачать Excel</button>
         </div>

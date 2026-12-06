@@ -83,6 +83,11 @@ class CardEditTests(CardTestCase):
     def setUp(self):
         self.client.force_login(self.admin)
 
+    def submit(self, url, data=None):
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        return self.client.post(url, {**(data or {}), "revision": response.context["revision"]})
+
     def person_data(self, **changes):
         data = {
             "tab_number": "2002",
@@ -109,7 +114,7 @@ class CardEditTests(CardTestCase):
         self.assertNotContains(response, "Select an option")
 
     def test_dismissal_before_hire(self):
-        response = self.client.post(
+        response = self.submit(
             self.url("edit"),
             self.person_data(
                 tab_number="1001",
@@ -121,7 +126,7 @@ class CardEditTests(CardTestCase):
         self.assertIn("dismissal_date", response.context["form"].errors)
 
     def test_section_add_edit_delete(self):
-        add = self.client.post(
+        add = self.submit(
             self.url("section_add", "documents"),
             {"document_type": self.passport.pk, "series": "4500", "number": "654321"},
         )
@@ -130,7 +135,7 @@ class CardEditTests(CardTestCase):
         self.person.refresh_from_db()
         self.assertEqual(self.person.updated_by, self.admin)
 
-        self.client.post(
+        self.submit(
             self.url("section_edit", "documents", document.pk),
             {"document_type": self.passport.pk, "series": "4501", "number": "654321"},
         )
@@ -141,14 +146,14 @@ class CardEditTests(CardTestCase):
             self.client.get(self.url("section_delete", "documents", document.pk)),
             "Удалить запись",
         )
-        self.client.post(self.url("section_delete", "documents", document.pk))
+        self.submit(self.url("section_delete", "documents", document.pk))
         self.assertFalse(IdentityDocument.objects.filter(pk=document.pk).exists())
 
     def test_military_single_record(self):
         other = make_person("3003")
         url = reverse("personnel:section_single", args=[other.pk, "military"])
         self.assertEqual(self.client.get(url).status_code, 200)
-        self.client.post(
+        self.submit(
             url,
             {
                 "rank": self.private.pk,
@@ -156,7 +161,7 @@ class CardEditTests(CardTestCase):
                 "reservation_document": "АБ 1",
             },
         )
-        self.client.post(url, {"rank": self.private.pk, "reservation_document": "АБ 2"})
+        self.submit(url, {"rank": self.private.pk, "reservation_document": "АБ 2"})
         record = MilitaryRecord.objects.get(person=other)
         self.assertEqual(
             (record.reservation_document, record.is_reserved), ("АБ 2", False)
@@ -175,6 +180,6 @@ class CardEditTests(CardTestCase):
 
     def test_delete_person(self):
         self.assertContains(self.client.get(self.url("delete")), "со всеми разделами")
-        response = self.client.post(self.url("delete"))
+        response = self.submit(self.url("delete"))
         self.assertRedirects(response, reverse("personnel:list"))
         self.assertFalse(Person.objects.exists())

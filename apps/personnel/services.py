@@ -4,9 +4,9 @@
 поэтому обращается к ним по связи person.military (MilitaryRecord).
 """
 
-from django.db.models import Q
+from django.db.models import Exists, F, OuterRef, Q
 
-from .models import Person
+from .models import AdditionalAttribute, Person
 
 # Колонка списка -> поле для сортировки (ключ приходит из адреса ?sort=…)
 SORT_FIELDS = {
@@ -66,7 +66,11 @@ def search_people(filters, queryset=None):
     if filters.get("commissariat"):
         people = people.filter(military__commissariat=filters["commissariat"])
     if filters.get("attribute_value"):
-        people = people.filter(attributes__value=filters["attribute_value"]).distinct()
+        # EXISTS не размножает карточки при нескольких одинаковых атрибутах.
+        matching = AdditionalAttribute.objects.filter(
+            person_id=OuterRef("pk"), value=filters["attribute_value"]
+        )
+        people = people.filter(Exists(matching))
 
     speciality = filters.get("speciality")
     if isinstance(speciality, str):
@@ -97,6 +101,16 @@ def sort_people(people, sort):
     if key not in SORT_FIELDS:
         key, sort = DEFAULT_SORT, DEFAULT_SORT
     field = SORT_FIELDS[key]
+    if key == "rank":
+        # Как в справочнике: сначала порядок, при равном — название звания.
+        # Без звания — в конце в обоих направлениях.
+        descending = sort.startswith("-")
+        rank_fields = (field, "military__rank__name")
+        ordering = [
+            F(name).desc(nulls_last=True) if descending else F(name).asc(nulls_last=True)
+            for name in rank_fields
+        ]
+        return people.order_by(*ordering, "last_name", "first_name", "patronymic", "pk"), sort
     if sort.startswith("-"):
         return (
             people.order_by(f"-{field}", "last_name", "first_name", "patronymic", "pk"),

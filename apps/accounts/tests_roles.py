@@ -101,7 +101,8 @@ class RoleAccessTests(TestCase):
     def test_operator(self):
         self.client.force_login(make_user("operator", OPERATOR))
         edit = reverse("personnel:section_single", args=[self.person.pk, "military"])
-        self.assertEqual(self.client.post(edit, {"gpz": "1"}).status_code, 302)
+        revision = self.client.get(edit).context["revision"]
+        self.assertEqual(self.client.post(edit, {"gpz": "1", "revision": revision}).status_code, 302)
         self.assertEqual(
             self.client.get(
                 reverse("personnel:edit", args=[self.person.pk])
@@ -129,6 +130,8 @@ class RoleAccessTests(TestCase):
             ).status_code,
             200,
         )
-        self.client.post(reverse("personnel:delete", args=[self.person.pk]))
+        url = reverse("personnel:delete", args=[self.person.pk])
+        revision = self.client.get(url).context["revision"]
+        self.assertEqual(self.client.post(url, {"revision": revision}).status_code, 302)
         self.assertFalse(ref.MilitaryRank.objects.exists())  # справочник не тронут
         self.assertFalse(Person.objects.filter(pk=self.person.pk).exists())

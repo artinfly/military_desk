@@ -4,8 +4,8 @@
 <div class="breadcrumbs"><a href="{% url 'references:catalog' %}">Справочники</a> / {{ ref.title }}</div>
 
 <form class="toolbar" method="get">
-    <input class="input" type="search" name="q" value="{{ query }}" placeholder="Поиск по названию или коду">
-    <select class="input" name="status" onchange="this.form.submit()">
+    <input class="input" type="search" name="q" value="{{ query }}" placeholder="Поиск по названию или коду" aria-label="Поиск по названию или коду">
+    <select class="input" name="status" aria-label="Статус записи" onchange="this.form.submit()">
         {% for value, label in status_choices.items %}
         <option value="{{ value }}"{% if value == status %} selected{% endif %}>{{ label }}</option>
         {% endfor %}
@@ -33,7 +33,7 @@
             <td>
                 {% if forloop.first and can_change %}
                 <a href="{% url 'references:edit' ref.slug obj.pk %}">{{ value }}</a>
-                {% else %}{{ value|default:"—" }}{% endif %}
+                {% elif value is True %}Да{% elif value is False %}Нет{% elif value is None or value == "" %}—{% else %}{{ value }}{% endif %}
             </td>
             {% endfor %}
             <td class="col-narrow muted">{{ obj.code|default:"—" }}</td>

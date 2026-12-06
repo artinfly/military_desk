@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="panel">
+    <div class="message message-error" role="alert">{{ conflict_message }}</div>
+    <a class="btn btn-primary" href="{{ cancel_url }}">Вернуться к актуальным данным</a>
+</section>
+{% endblock %}

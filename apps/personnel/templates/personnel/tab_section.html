@@ -19,9 +19,11 @@
         <tr>
             {% for value in values %}<td>{{ value }}</td>{% endfor %}
             {% if can_change or can_delete %}
-            <td class="col-narrow row-actions">
-                {% if can_change %}<a href="{% url 'personnel:section_edit' person.pk section.slug item.pk %}">Изменить</a>{% endif %}
-                {% if can_delete %}<a class="link-danger" href="{% url 'personnel:section_delete' person.pk section.slug item.pk %}">Удалить</a>{% endif %}
+            <td class="col-narrow">
+                <div class="row-actions">
+                    {% if can_change %}<a href="{% url 'personnel:section_edit' person.pk section.slug item.pk %}">Изменить</a>{% endif %}
+                    {% if can_delete %}<a class="link-danger" href="{% url 'personnel:section_delete' person.pk section.slug item.pk %}">Удалить</a>{% endif %}
+                </div>
             </td>
             {% endif %}
         </tr>
